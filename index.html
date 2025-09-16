@@ -1,0 +1,844 @@
+<!DOCTYPE html><html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Exámenes - UDAL</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+       
+        :root {
+            --primary-blue: #0d47a1;
+            --secondary-blue: #1976d2;
+            --accent-wine: #880e4f;
+            --background-color: #f0f2f5;
+            --text-color-dark: #1a2b4b;
+            --text-color-light: #5a6a85;
+            --valid-color: #2e7d32;
+            --invalid-color: #c62828;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--background-color);
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* --- Estilos del Hub --- */
+        .hub-container {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 900px;
+            text-align: center;
+            margin: 20px auto;
+            position: relative;
+        }
+
+        .header-logo { max-width: 180px; margin-bottom: 20px; }
+        h1.hub-title { color: var(--text-color-dark); font-weight: 700; margin-bottom: 5px; }
+        p.subtitle { color: var(--text-color-light); margin-bottom: 30px; font-size: 1.1em; }
+
+        .exam-circle-container { position: relative; width: 500px; height: 500px; margin: 40px auto; }
+        .exam-card-wrapper { display: flex; justify-content: center; align-items: center; position: absolute; top: 50%; left: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; transition: transform 0.5s ease; }
+        .exam-card { width: 100%; height: 100%; border-radius: 50%; color: white; font-weight: 600; font-size: 1.1em; cursor: pointer; transition: transform 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1); text-align: center; display: flex; justify-content: center; align-items: center; padding: 10px; box-sizing: border-box; }
+        .exam-card:hover { transform: scale(1.1); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2); z-index: 10; }
+        .exam-card-wrapper:nth-child(odd) .exam-card { background: linear-gradient(145deg, var(--primary-blue), var(--secondary-blue)); }
+        .exam-card-wrapper:nth-child(even) .exam-card { background: linear-gradient(145deg, #6a0b3c, var(--accent-wine)); }
+        .exam-card-wrapper:nth-child(1) { transform: rotate(0deg) translateY(-220px) rotate(0deg); }
+        .exam-card-wrapper:nth-child(2) { transform: rotate(51.4deg) translateY(-220px) rotate(-51.4deg); }
+        .exam-card-wrapper:nth-child(3) { transform: rotate(102.8deg) translateY(-220px) rotate(-102.8deg); }
+        .exam-card-wrapper:nth-child(4) { transform: rotate(154.2deg) translateY(-220px) rotate(-154.2deg); }
+        .exam-card-wrapper:nth-child(5) { transform: rotate(205.6deg) translateY(-220px) rotate(-205.6deg); }
+        .exam-card-wrapper:nth-child(6) { transform: rotate(257deg) translateY(-220px) rotate(-257deg); }
+        .exam-card-wrapper:nth-child(7) { transform: rotate(308.4deg) translateY(-220px) rotate(-308.4deg); }
+        
+        #teacher-area-btn {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            padding: 12px 24px;
+            font-size: 1em;
+            font-weight: 600;
+            color: #fff;
+            background-color: var(--valid-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        #teacher-area-btn:hover { background-color: #1e5e22; transform: translateY(-2px); }
+
+
+        /* --- Estilos Generales del Examen --- */
+        .exam-page { display: none; /* Oculto por defecto */ }
+        .main-container { width: 95%; max-width: 1400px; margin: 20px auto; display: flex; flex-direction: column; align-items: center; }
+        .header h1 { color: var(--text-color-dark); margin: 0; font-size: 2.2rem; font-weight: 700; text-align: center;}
+        .student-info { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); justify-content: center; width: 100%; box-sizing: border-box; }
+        .student-info input { border: 1px solid #ccc; border-radius: 8px; padding: 10px 15px; font-size: 1rem; }
+        .progress-container { width: 100%; background-color: #e0e0e0; border-radius: 25px; margin-bottom: 25px; height: 20px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1); }
+        .progress-bar { width: 0%; height: 100%; background-color: var(--primary-blue); border-radius: 25px; transition: width 0.4s ease-in-out; text-align: center; line-height: 20px; color: white; font-size: 0.8rem; }
+        .exam-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; width: 100%; }
+        .question-card { background-color: #ffffff; border-radius: 12px; border: 1px solid #e0e0e0; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease; min-height: 320px; }
+        .question-card.unanswered-highlight { border-color: var(--invalid-color); box-shadow: 0 0 10px rgba(220, 53, 69, 0.4); }
+        .question-header { font-weight: 700; color: var(--text-color-dark); font-size: 1.1em; margin-bottom: 10px; text-align: center; }
+        .question-text, .case-study p, .case-study li { font-size: 1em; text-align: left; margin-bottom: 15px; flex-grow: 1; display: flex; align-items: center; justify-content: center; line-height: 1.5; }
+        .question-text { text-align: center; }
+        .options { display: flex; flex-direction: column; gap: 8px; }
+        .option { background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; border-radius: 8px; font-size: 0.9em; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .option.valid { background-color: var(--valid-color) !important; color: white; border-color: var(--valid-color); }
+        .option.invalid { background-color: var(--invalid-color) !important; color: white; border-color: var(--invalid-color); }
+       
+        .finish-btn { 
+            margin-top: 30px; 
+            padding: 15px 30px; 
+            font-size: 1.2em; 
+            font-weight: 700; 
+            color: #fff; 
+            background: linear-gradient(45deg, #c62828, var(--accent-wine)); 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: transform 0.2s, box-shadow 0.2s; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        }
+        .finish-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(136, 14, 79, 0.3);
+        }
+       
+        .case-study { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 25px; border: 1px solid #ddd; width: 100%; box-sizing: border-box; }
+        .case-study h2, .case-study h3 { text-align: center; color: var(--primary-blue); }
+        .financial-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9em; }
+        .financial-table th, .financial-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .financial-table th { background-color: #f2f2f2; }
+       
+        /* Estilos del Modal y Loader */
+        .modal, .loader-overlay { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center; flex-direction: column; }
+        .modal-content { background-color: #fefefe; padding: 25px; border-radius: 15px; width: 90%; max-width: 450px; text-align: center; box-shadow: 0 5px 25px rgba(0,0,0,0.2); position: relative; }
+        .modal-content input[type="password"] { width: calc(100% - 30px); padding: 10px 15px; margin: 15px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+        .modal-content button { padding: 12px 25px; font-size: 1em; font-weight: 600; color: #fff; background-color: var(--primary-blue); border: none; border-radius: 8px; cursor: pointer; }
+        #result-image { width: 100%; border: 1px solid #ccc; border-radius: 8px; }
+        .modal-instructions { margin: 20px 0; font-size: 1em; color: #333; line-height: 1.6; }
+        .close-btn { color: #aaa; position: absolute; top: 10px; right: 20px; font-size: 35px; font-weight: bold; cursor: pointer; }
+        #whatsapp-link { display: inline-block; margin-top: 10px; padding: 12px 25px; background-color: #25D366; color: white; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 1.1em; }
+        .loader-text { color: white; font-size: 1.2rem; margin-top: 15px; }
+        #results-card { position: absolute; left: -9999px; width: 400px; padding: 20px; background: white; border: 2px solid var(--primary-blue); border-radius: 15px; font-family: 'Montserrat', sans-serif; color: #333; }
+        #results-card h2 { color: var(--primary-blue); text-align: center; font-size: 1.5rem; }
+        #results-card p { margin: 8px 0; font-size: 1rem; }
+        #results-card .score { font-size: 2rem; font-weight: 700; color: var(--primary-blue); text-align: center; margin-top: 15px; }
+        
+        /* Estilos Modal del Maestro */
+        #teacher-answers-container .exam-answer-block { margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; padding: 15px; text-align: left; }
+        #teacher-answers-container .exam-answer-header { display: flex; align-items: center; gap: 15px; cursor: pointer; font-size: 1.2em; font-weight: 600; color: var(--text-color-dark); }
+        #teacher-answers-container .exam-answer-content { display: none; margin-top: 15px; padding-left: 20px; border-left: 3px solid var(--primary-blue); }
+        #teacher-answers-container .exam-answer-content ol { padding-left: 20px; }
+        #teacher-answers-container .exam-answer-content li { margin-bottom: 10px; }
+        #teacher-answers-container .correct-answer { color: var(--valid-color); font-weight: bold; }
+        .case-header { font-weight: bold; color: var(--accent-wine); margin-top: 15px; }
+        .download-btn { display: block; margin: 20px auto 10px; padding: 10px 20px; background-color: var(--secondary-blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+
+
+        @media (max-width: 600px) {
+            .exam-circle-container { width: 100%; height: auto; position: static; margin: 20px 0; display: flex; flex-direction: column; gap: 20px; }
+            .exam-card-wrapper { position: static; transform: none !important; width: 90%; height: 80px; margin: 0 auto; }
+            .exam-card { width: 100%; height: 100%; border-radius: 15px; }
+            #teacher-area-btn { position: static; margin-top: 20px; width: 90%; }
+        }
+    </style></head><body>
+
+    <section id="hub-section">
+        <div class="hub-container">
+            <img src="https://placehold.co/400x100/0d47a1/ffffff?text=UDAL" alt="Logo UDAL" class="header-logo">
+            <h1 class="hub-title">Portal de Exámenes</h1>
+            <p class="subtitle">Selecciona la materia que deseas presentar.</p>
+            <div class="exam-circle-container">
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="bioetica" data-passwords='["autonomia", "justicia", "equidad", "legalidad", "legitimidad"]'>Bioética</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="economia" data-passwords='["incentivos", "escasos"]'>Economía</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="teoria_estado" data-passwords='["soberania"]'>Teoría del Estado</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="intro_derecho" data-passwords='["constitucion"]'>Intro. al Derecho</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="ingles" data-passwords='["welcome", "cosmetology", "facial"]'>Inglés</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="economia_empresa" data-passwords='["liquidez"]'>Economía de la Empresa</div>
+                </div>
+                <div class="exam-card-wrapper">
+                    <div class="exam-card" data-exam="derecho_mercantil" data-passwords='["comerciante"]'>Derecho Mercantil</div>
+                </div>
+            </div>
+            <button id="teacher-area-btn">Área del Maestro</button>
+        </div>
+    </section>
+
+    <section id="exam-bioetica" class="exam-page"></section>
+    <section id="exam-economia" class="exam-page"></section>
+    <section id="exam-teoria_estado" class="exam-page"></section>
+    <section id="exam-intro_derecho" class="exam-page"></section>
+    <section id="exam-ingles" class="exam-page"></section>
+    <section id="exam-economia_empresa" class="exam-page"></section>
+    <section id="exam-derecho_mercantil" class="exam-page"></section>
+
+    <div id="password-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Acceso al Examen</h2>
+            <p>Ingresa la contraseña proporcionada por tu profesor para continuar.</p>
+            <input type="password" id="password-input" placeholder="Contraseña">
+            <button id="password-submit">Acceder</button>
+            <p id="password-error" style="display: none; color: var(--invalid-color);">Contraseña incorrecta.</p>
+        </div>
+    </div>
+   
+    <div id="results-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <img id="result-image" src="" alt="Tarjeta de Calificación">
+            <p class="modal-instructions">
+                <b>Paso 1:</b> Mantén presionada la imagen para <b>Guardarla</b>.<br><br>
+                <b>Paso 2:</b> Haz clic en el botón para abrir WhatsApp. <b>No olvides adjuntar la imagen</b> como comprobante.
+            </p>
+            <a id="whatsapp-link" href="#" target="_blank">Enviar Resultados por WhatsApp</a>
+        </div>
+    </div>
+    
+    <div id="teacher-login-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Área del Maestro</h2>
+            <p>Ingresa la contraseña para continuar.</p>
+            <input type="password" id="teacher-password-input" placeholder="Contraseña">
+            <button id="teacher-password-submit">Ingresar</button>
+            <p id="teacher-password-error" style="display: none; color: var(--invalid-color);">Contraseña incorrecta.</p>
+        </div>
+    </div>
+
+    <div id="teacher-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 80vh; overflow-y: auto;">
+            <span class="close-btn">&times;</span>
+            <h2>Respuestas de Exámenes</h2>
+            <div id="teacher-answers-container">
+            </div>
+        </div>
+    </div>
+
+
+    <div id="loader" class="loader-overlay"><span class="loader-text">Generando resultados...</span></div>
+    <div id="results-card">
+        <h2>Resultado de Examen</h2>
+        <p><b>Materia:</b> <span id="card-materia"></span></p>
+        <p><b>Nombre:</b> <span id="card-nombre"></span></p>
+        <p><b>Licenciatura:</b> <span id="card-lic"></span></p>
+        <p><b>Grupo:</b> <span id="card-grupo"></span></p>
+        <div class="score">Calificación: <span id="card-score"></span></div>
+        <p><b>Tiempo Empleado:</b> <span id="card-time"></span></p>
+        <p><b>Fecha y Hora:</b> <span id="card-timestamp"></span></p>
+    </div><script>
+    // --- LÓGICA DEL HUB Y NAVEGACIÓN ---
+    const hubSection = document.getElementById('hub-section');
+    const passModal = document.getElementById('password-modal');
+    const passwordInput = document.getElementById('password-input');
+    const passwordSubmit = document.getElementById('password-submit');
+    const passwordError = document.getElementById('password-error');
+   
+    let currentExamId = '';
+    let currentPasswords = [];
+
+    document.querySelectorAll('.exam-card').forEach(card => {
+        card.addEventListener('click', () => {
+            currentExamId = card.dataset.exam;
+            currentPasswords = JSON.parse(card.dataset.passwords);
+           
+            passwordInput.value = '';
+            passwordError.style.display = 'none';
+            passModal.style.display = 'flex';
+            passwordInput.focus();
+        });
+    });
+
+    passModal.querySelector('.close-btn').onclick = () => { passModal.style.display = 'none'; };
+
+    passwordSubmit.addEventListener('click', () => {
+        const enteredPassword = passwordInput.value.trim().toLowerCase();
+        if (currentPasswords.includes(enteredPassword)) {
+            passModal.style.display = 'none';
+            hubSection.style.display = 'none';
+            const examToShow = document.getElementById(`exam-${currentExamId}`);
+            examToShow.style.display = 'block';
+            if (!examToShow.hasChildNodes()) {
+                initializeExam(examToShow);
+            }
+        } else {
+            passwordError.style.display = 'block';
+            passwordInput.value = '';
+        }
+    });
+
+    passwordInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') passwordSubmit.click(); });
+    window.addEventListener('click', (event) => { if (event.target === passModal) passModal.style.display = 'none'; });
+
+    // --- BASE DE DATOS DE PREGuntas (ACTUALIZADA Y AMPLIADA) ---
+    const examData = {
+        bioetica: {
+            title: 'Examen Parcial de Bioética', totalQuestions: 20, isMultiAnswer: true,
+            questions: [
+                { q: 'Una clienta de bajos recursos con una cicatriz visible y una celebridad millonaria solicitan un tratamiento nuevo y exclusivo. ¿Cuál es una decisión justa?', o: ['Ofrecer el mismo precio exacto a las dos clientas.', 'Dar facilidades de pago a la primera clienta para asegurar su acceso.', 'Ignorar a ambas y regalar el tratamiento a un amigo que no lo necesita.', 'Atender a la celebridad, pues la publicidad beneficiará al negocio y a futuros clientes.'], v: [true, true, false, true], explanation: 'La opción incorrecta es "Ignorar a ambas", ya que viola el principio de justicia y beneficencia al negar el servicio sin razón y no actuar en el mejor interés de quienes lo necesitan.' },
+                { q: 'Aprendes una técnica novedosa de un "gurú" extranjero sin certificación oficial en México. La técnica no viola ninguna ley. ¿Cuál es una reflexión bioética correcta?', o: ['Es aceptable aplicarla, pues no hay una ley que lo prohíba.', 'Rechazarla, porque todas las técnicas que vienen del extranjero son inferiores.', 'Se debe tener precaución, pues carece de un respaldo oficial que garantice su seguridad.', 'Se debe informar al cliente que la técnica no tiene aval oficial para que decida con claridad.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Rechazarla porque... son inferiores", ya que se basa en un prejuicio y no en una evaluación objetiva de la técnica, violando el principio de objetividad profesional.' },
+                { q: 'Llega una nueva máquina con solo 3 citas disponibles al día. Tienes 3 clientes esperando: uno que llegó primero, uno que pagaría el doble, y uno con una necesidad médica. ¿Qué decisión es bioéticamente válida?', o: ['No usar la máquina hasta que todos puedan acceder a ella algún día.', 'Atender al que llegó primero para respetar el orden.', 'Atender al que tiene la necesidad médica, pues el beneficio es mayor.', 'Atender al que paga más, pues asegura la rentabilidad del equipo.'], v: [false, true, true, true], explanation: 'La opción incorrecta es "No usar la máquina", pues viola el principio de beneficencia al no utilizar un recurso que podría ayudar a alguien, sin una justificación ética válida.' },
+                { q: 'Una clienta adulta te pide un diseño de uñas extravagante que podría dificultarle conseguir un empleo en su profesión (abogada). ¿Qué haces?', o: ['Respetar su decisión informada y realizar el mejor trabajo posible.', 'Aconsejarle sobre el posible impacto y preguntarle si lo ha considerado.', 'Pedirle que firme un documento donde reconoce que fue advertida.', 'Darle una charla sobre cómo las "modas pasajeras" arruinan la imagen profesional.'], v: [true, true, true, false], explanation: 'La opción incorrecta es "Darle una charla...", porque es una actitud paternalista y de juicio que no respeta la autonomía de la clienta para tomar sus propias decisiones sobre su imagen.' },
+                { q: 'Un cliente te confiesa tener una infección de piel contagiosa y te dice que después de la cita irá a una alberca pública. ¿Cuál es tu deber?', o: ['Negarte a darle el servicio para no ser cómplice de su posible negligencia.', 'Publicar su foto en redes sociales para alertar a la comunidad.', 'Mantener la confidencialidad de su diagnóstico.', 'Aconsejarle enérgicamente no ir y explicarle el riesgo para la salud pública.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Publicar su foto...", ya que viola gravemente el principio de confidencialidad y el derecho a la privacidad del cliente, lo cual es ilegal y antiético.' },
+                { q: 'En tu comunidad, se considera "inmoral" que los hombres usen maquillaje. Un cliente te pide un maquillaje correctivo para una entrevista. ¿Qué guía tu acción?', o: ['Tu deber de ayudar al cliente a sentirse seguro y alcanzar su objetivo.', 'Negarte amablemente, explicando que la reputación del negocio es crucial.', 'Aconsejarle que cancele la entrevista para no ofender a nadie.', 'Atenderlo con discreción para respetar su privacidad.'], v: [true, true, false, true], explanation: 'La opción incorrecta es "Aconsejarle que cancele...", porque no respeta la autonomía del cliente e impone un prejuicio social sobre el bienestar y los objetivos personales del individuo.' },
+                { q: '¿Cuál es la mejor definición de Bioética en el contexto de la cosmetología?', o: ['El conjunto de normas y valores que guían la práctica profesional.', 'Un sinónimo de la biología y la ética, estudiadas por separado.', 'Las leyes exactas que prohíben ciertos procedimientos estéticos.', 'La opinión personal de cada cosmetólogo sobre lo que está bien o mal.'], v: [true, false, false, false], explanation: 'Las opciones son incorrectas porque la bioética no es solo biología, ni se limita a leyes específicas, ni es meramente una opinión personal; es un marco de reflexión estructurado.' },
+                { q: 'Una clienta, antes de un accidente, le dijo a su amiga: "jamás me pondría relleno en los labios". Ahora está inconsciente y su esposo pide que se los pongan. ¿Qué se debe respetar?', o: ['El consentimiento del esposo, pues es su familiar directo.', 'La opinión de la cosmetóloga, que cree que se le verían bien.', 'La voluntad interna de la clienta, expresada previamente a su amiga.', 'La decisión que tome la amiga, ya que ella fue quien escuchó el deseo.'], v: [false, false, true, false], explanation: 'La opción correcta es la voluntad de la clienta. Las otras son incorrectas porque la autonomía del paciente (su deseo expresado) prevalece sobre la opinión de terceros, incluso familiares.' },
+                { q: 'Para que un consentimiento sea éticamente válido, no basta con la firma. ¿Qué es lo más importante?', o: ['Que el documento esté firmado con tinta azul y ante dos testigos.', 'Que el profesional haya explicado verbalmente y por escrito los riesgos, beneficios y alternativas.', 'Que el cliente simplemente diga "sí, acepto" antes de empezar.', 'Que el pago del procedimiento se haya realizado por adelantado.'], v: [false, true, false, false], explanation: 'La validez del consentimiento no depende de formalismos (tinta azul), ni de un simple "sí", ni del pago, sino de que la decisión del cliente sea genuinamente informada.' },
+                { q: 'Una clienta con dismorfia corporal pide procedimientos cada vez más invasivos. ¿Cuál es una acción bioética válida?', o: ['Continuar con procedimientos menores, respetando su autonomía pero evitando los más riesgosos.', 'Poner un letrero en la entrada que diga "No se atiende a personas con problemas de percepción".', 'Negarse a realizar más procedimientos y, con empatía, sugerirle buscar apoyo psicológico.', 'Referirla con un colega especializado para una evaluación conjunta.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Poner un letrero", ya que es una medida discriminatoria y estigmatizante que viola la dignidad del paciente y no aborda el problema de fondo de manera profesional.' },
+                { q: 'Una colega usa productos de dudosa procedencia. ¿Qué es lo éticamente correcto hacer?', o: ['No decir nada para no crear conflictos en el trabajo.', 'Hablar con ella en privado sobre los riesgos.', 'Denunciarla anónimamente a las autoridades sanitarias.', 'Aconsejarle informar a los clientes sobre el origen de los productos.'], v: [false, true, true, true], explanation: 'La opción incorrecta es "No decir nada", porque implica complicidad por omisión ante una práctica que pone en riesgo la salud de los clientes (principio de no maleficencia).' },
+                { q: 'Un menor de 17 años, con su madre, pide un tatuaje de cejas. ¿Qué acciones son correctas?', o: ['Explicar a ambos los riesgos y cuidados.', 'Realizar el procedimiento solo con el permiso del menor.', 'Obtener el consentimiento informado firmado por la madre.', 'Asegurarse de que el menor también está de acuerdo y no está siendo presionado.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Realizarlo solo con el permiso del menor", ya que legal y éticamente se requiere el consentimiento del tutor legal para procedimientos invasivos en menores de edad.' },
+                { q: 'Ofreces un paquete "garantizado". Una clienta no ve resultados. ¿Cuál es tu responsabilidad?', o: ['Ser honesta sobre las limitaciones y ofrecer una alternativa.', 'Revisar su caso para entender por qué no funcionó.', 'Insistir en que seguramente hizo algo mal y no hay devoluciones.', 'Ofrecer un reembolso parcial por no cumplir la promesa.'], v: [true, true, false, true], explanation: 'La opción incorrecta es "Insistir en que hizo algo mal", porque es una forma de evadir la responsabilidad profesional, especialmente cuando se usó la palabra "garantizado".' },
+                { q: 'Cometes un error causando una leve irritación en un facial. ¿Qué acciones correctas debes tomar?', o: ['No decir nada y esperar que no se dé cuenta para no asustarla.', 'Informar a la clienta de inmediato y explicarle qué pasó.', 'Aplicar un tratamiento calmante sin costo para mitigar el daño.', 'Documentar el incidente en su ficha para referencia futura.'], v: [false, true, true, true], explanation: 'La opción incorrecta es "No decir nada", ya que viola el principio de honestidad y el derecho del cliente a estar informado sobre su propio tratamiento y salud.' },
+                { q: 'Un producto nuevo tiene evidencia científica débil. ¿Cómo lo promocionas éticamente?', o: ['Describiendo sus beneficios de forma realista, sin exagerar.', 'Siendo transparente con el cliente sobre la falta de evidencia sólida.', 'Explicando que los resultados pueden variar de persona a persona.', 'Usando las palabras "milagroso" y "rejuvenecimiento instantáneo" para vender más.'], v: [true, true, true, false], explanation: 'La opción incorrecta es "Usando palabras como milagroso", porque constituye publicidad engañosa y crea expectativas falsas, violando el principio de veracidad.' },
+                { q: 'Un cliente con una posible lesión maligna pide que la cubras con maquillaje permanente. ¿Qué haces?', o: ['Ignorar la lesión y proceder, ya que no eres médico.', 'Negarte rotundamente a realizar el procedimiento.', 'Explicarle la importancia de que un dermatólogo la evalúe.', 'Derivarlo urgentemente a un médico especialista.'], v: [false, true, true, true], explanation: 'La opción incorrecta es "Ignorar la lesión", pues se estaría faltando al principio de no maleficencia al realizar un procedimiento que podría ocultar o empeorar una condición médica grave.' },
+                { q: 'Lanzas una promoción 2x1 si te dan 5 estrellas ANTES del servicio. ¿Es ético?', o: ['No, porque coacciona al cliente a dar una opinión positiva.', 'Sí, es una estrategia de marketing muy inteligente.', 'No, porque genera una competencia desleal con reseñas falsas.', 'No, porque viola la autonomía del cliente al condicionar el servicio.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Sí, es una estrategia inteligente", porque confunde la astucia comercial con la ética. Una práctica puede ser rentable pero antiética si se basa en el engaño.' },
+                { q: 'Una clienta te pide consejo sobre rellenos dérmicos (procedimiento que no realizas). ¿Qué es lo correcto?', o: ['Decirle honestamente que está fuera de tu campo de competencia.', 'Darle tu opinión basada en lo que has visto en tutoriales.', 'Investigar y recomendarle un médico cualificado.', 'Recomendarle en su lugar un tratamiento que sí ofreces.'], v: [true, false, true, true], explanation: 'La opción incorrecta es "Darle tu opinión basada en tutoriales", porque un profesional ético reconoce los límites de su conocimiento y no da consejos sobre temas en los que no está certificado.' },
+                { q: 'Decides reutilizar limas de uñas desechables. ¿Qué principio se viola?', o: ['Principio de Autonomía, porque el cliente no lo sabe.', 'Principio de No Maleficencia (no hacer daño), por el riesgo de infecciones.', 'Principio de Beneficencia, al no procurar el máximo bienestar.', 'Principio de doble contabilidad, porque es para ganar más.'], v: [true, true, true, false], explanation: 'La opción incorrecta es "Principio de doble contabilidad", ya que este es un término financiero y no un principio bioético, haciendo la opción ilógica y fácilmente identificable.' },
+                { q: 'Tu spa está en una zona con escasez de agua. ¿Qué medida refleja responsabilidad social?', o: ['Poner un anuncio que culpe al gobierno por la escasez.', 'Instalar dispositivos ahorradores de agua.', 'Implementar un sistema de recolección de agua de lluvia.', 'Educar a los clientes sobre la importancia del ahorro de agua.'], v: [false, true, true, true], explanation: 'La opción incorrecta es "Poner un anuncio culpando al gobierno", porque en lugar de asumir una responsabilidad proactiva, simplemente desvía la culpa sin ofrecer ninguna solución.' }
+            ]
+        },
+        economia: {
+            title: 'Examen Parcial de Economía', totalQuestions: 20, isMultiAnswer: false,
+            questions: [
+                 { q: 'Disciplina que se encarga de estudiar la administración de recursos escasos para la satisfacción de necesidades.', o: ['Derecho', 'Economía', 'Contabilidad', 'Administración'], a: 1, explanation: 'La Economía es la ciencia social que estudia cómo las sociedades administran recursos limitados para satisfacer necesidades ilimitadas.' },
+                 { q: '¿Qué es una necesidad?', o: ['Un lujo deseado', 'Un bien material', 'Un faltante o carencia', 'Un recurso abundante'], a: 2, explanation: 'En economía, una necesidad se define como la sensación de carencia de algo, unida al deseo de satisfacerla.' },
+                 { q: '¿Por qué la lucha de recursos y necesidades es desigual?', o: ['Porque los recursos son ilimitados y las necesidades escasas.', 'Porque no hay suficientes bienes para todos.', 'Porque las necesidades son ilimitadas y los recursos escasos.', 'Porque la economía no puede medirlas.'], a: 2, explanation: 'El problema económico fundamental es la escasez, que surge de la confrontación entre necesidades humanas infinitas y recursos finitos.' },
+                 { q: '¿Qué acciones se llevan a cabo dentro de la administración de recursos?', o: ['Filosofía, arte y deporte.', 'Únicamente ahorrar.', 'Planeación, presupuestación, ventas, compras, producción.', 'Solo gastar el dinero.'], a: 2, explanation: 'La administración de recursos implica un conjunto de procesos organizados (planear, comprar, producir, etc.) para optimizar su uso.' },
+                 { q: '¿Qué propuso el economista Gregory Mankiw?', o: ['La teoría de la relatividad.', 'Los 10 principios de la economía.', 'El modelo de oferta y demanda.', 'La ley de la gravedad.'], a: 1, explanation: 'N. Gregory Mankiw es famoso por sintetizar las ideas centrales de la economía en diez principios fundamentales en su libro de texto.' },
+                 { q: 'Rama de la economía que estudia las decisiones individuales o de pequeños grupos.', o: ['Macroeconomía', 'Economía internacional', 'Microeconomía', 'Econometría'], a: 2, explanation: 'La Microeconomía se enfoca en el comportamiento de agentes individuales como familias, empresas y mercados específicos.' },
+                 { q: '¿Quiénes son los actores económicos?', o: ['Solo los gobiernos y los bancos.', 'Solo las grandes empresas.', 'Las personas en general, empresas y gobierno.', 'Únicamente los consumidores.'], a: 2, explanation: 'Los principales agentes que participan en la economía son las familias (consumidores), las empresas (productores) y el Estado (regulador).' },
+                 { q: 'Principales tipos de mercados donde se llevan a cabo labores de intercambio.', o: ['Mercado negro y mercado gris.', 'Mercado de bienes y de factores.', 'Mercado digital y mercado físico.', 'Mercado de pulgas.'], a: 1, explanation: 'La economía distingue entre el mercado de bienes y servicios (donde se compran productos finales) y el mercado de factores (donde se transa trabajo, capital y tierra).' },
+                 { q: 'Sistema económico que funciona actualmente en la mayoría de los países del mundo.', o: ['Liberal/Capitalista puro', 'Central/Socialista puro', 'Feudalismo', 'Mixto'], a: 3, explanation: 'La mayoría de las economías modernas son mixtas, combinando elementos del libre mercado con intervención y regulación estatal.' },
+                 { q: 'Autor que sentó las bases para el sistema económico liberal.', o: ['Karl Marx', 'John Maynard Keynes', 'Adam Smith', 'Platón'], a: 2, explanation: 'Adam Smith, con su obra "La Riqueza de las Naciones", es considerado el padre del liberalismo económico y la idea de la "mano invisible" del mercado.' },
+                 { q: 'CASO 1: Una empresa de autopartes en Querétaro recibe un gran pedido por el "nearshoring". Debe decidir si invierte en un nuevo robot o si contrata a 10 operarios. No puede hacer ambos. Esto es un ejemplo de:', o: ['Inflación', 'Disyuntiva y Costo de Oportunidad', 'Mercado de factores', 'Monopolio'], a: 1, explanation: 'La empresa enfrenta una disyuntiva (elección entre alternativas) y el costo de oportunidad es el beneficio que deja de percibir al no elegir la otra opción.' },
+                 { q: 'CASO 1: Para aumentar la producción, el gobierno de Nuevo León ofrece una reducción de impuestos a las empresas que exporten más. Esta medida es un ejemplo de:', o: ['Regulación de precios', 'Aplicación de incentivos', 'Planificación central', 'Política monetaria'], a: 1, explanation: 'Un incentivo es algo que induce a una persona o agente a actuar. La reducción de impuestos es un incentivo fiscal para fomentar la exportación.' },
+                 { q: 'CASO 1: El análisis sobre cómo esta empresa de autopartes fija sus precios y contrata trabajadores pertenece al campo de la:', o: ['Macroeconomía', 'Historia económica', 'Microeconomía', 'Economía del desarrollo'], a: 2, explanation: 'Estas son decisiones a nivel de una firma individual, que es el campo de estudio de la microeconomía.' },
+                 { q: 'CASO 1: En México, la empresa decide libremente a quién venderle, pero debe cumplir con normas de la STPS y SEMARNAT. Esto refleja un sistema económico:', o: ['Mixto', 'Socialista', 'Capitalista puro', 'Comunista'], a: 0, explanation: 'La combinación de libertad de mercado (decisiones de la empresa) con regulación gubernamental (normas) es la característica de una economía mixta.' },
+                 { q: 'CASO 1: La empresa nota que al capacitar a sus soldadores, cada uno produce 15% más piezas por hora. Esto mejora directamente la:', o: ['Inflación', 'Productividad', 'Tasa de interés', 'Deuda pública'], a: 1, explanation: 'La productividad es la cantidad de bienes y servicios producidos por cada unidad de trabajo. La capacitación la aumenta.' },
+                 { q: 'CASO 2: México es el principal exportador de aguacate, mientras que EE.UU. lo es de tecnología. Si ambos intercambian, se aplica el principio de que el ____ mejora el bienestar.', o: ['Aislamiento', 'Control gubernamental', 'Comercio y especialización', 'Ahorro forzoso'], a: 2, explanation: 'El comercio permite a los países especializarse en lo que hacen mejor y disfrutar de una mayor variedad de bienes y servicios.' },
+                 { q: 'CASO 2: Una noticia informa que el Banco de México sube la tasa de interés para controlar el alza de precios. Este fenómeno se conoce como:', o: ['Deflación', 'Recesión', 'Superávit', 'Inflación'], a: 3, explanation: 'La inflación es el aumento generalizado y sostenido del nivel de precios en una economía.' },
+                 { q: 'CASO 2: Los productores de aguacate y los transportistas tienen una alianza estratégica para exportar. Esta colaboración demuestra que:', o: ['El gobierno siempre resuelve los problemas', 'El comercio puede mejorar el bienestar de todos', 'La productividad no es importante', 'Las empresas deben trabajar solas'], a: 1, explanation: 'Incluso dentro de un país, la colaboración y el comercio entre diferentes agentes económicos (productores, transportistas) genera eficiencia y bienestar.' },
+                 { q: 'CASO 2: En un mercado competitivo, si una nueva exportadora de aguacate es ineficiente y sus precios son muy altos, ¿qué es lo más probable que ocurra?', o: ['El gobierno la rescatará con subsidios', 'Será eliminada del mercado por no ser competitiva', 'Obligará a las otras a subir sus precios', 'Tendrá el monopolio del mercado'], a: 1, explanation: 'En un mercado que funciona, la competencia tiende a eliminar a los productores ineficientes, ya que los consumidores prefieren mejores precios o calidad.' },
+                 { q: 'CASO 2: Para poder exportar, los aguacates mexicanos deben cumplir normas fitosanitarias de EE.UU. Esta es una forma de intervención del ____ en el mercado.', o: ['Consumidor', 'Productor', 'Gobierno', 'Mercado'], a: 2, explanation: 'Las regulaciones y normas (sanitarias, ambientales, etc.) son una de las principales formas en que el gobierno interviene y regula el comercio.' }
+            ]
+        },
+        teoria_estado: {
+            title: 'Examen Parcial de Teoría del Estado', totalQuestions: 30, isMultiAnswer: false,
+            questions: [
+                { q: '¿Qué es un "estado" (con minúscula)?', o: ['Una situación de hecho o una condición.', 'Una forma de organización política.', 'Un sinónimo de país.', 'Un conjunto de leyes.'], a: 0, explanation: 'Con minúscula, "estado" es un término genérico que se refiere a una circunstancia o situación, como "estado de ánimo" o "estado del tiempo".' },
+                { q: '¿Qué es un "Estado" (con mayúscula)?', o: ['La familia.', 'Una forma de organización política y social con poder soberano en un territorio.', 'Un estado de ánimo colectivo.', 'El gobierno en turno.'], a: 1, explanation: 'Con mayúscula, "Estado" se refiere a la entidad política con sus cuatro elementos: población, territorio, gobierno y soberanía.' },
+                { q: '¿Cuándo surgieron los primeros Estados?', o: ['En la Edad Media con los feudos.', 'Con la Revolución Francesa.', 'Hace miles de años en Mesopotamia, China y Egipto.', 'En el siglo XX después de la Primera Guerra Mundial.'], a: 2, explanation: 'Las primeras civilizaciones con estructuras estatales complejas surgieron en la antigüedad, ligadas al desarrollo de la agricultura y las ciudades.' },
+                { q: '¿Cuál es considerada la organización social por excelencia y base de la sociedad?', o: ['La familia', 'El clan', 'La tribu', 'El Estado'], a: 0, explanation: 'La familia es universalmente reconocida como la célula fundamental de la sociedad, anterior a cualquier otra forma de organización política.' },
+                { q: 'Una vez que se establecieron en un territorio fijo gracias a la agricultura, las personas empezaron a formar:', o: ['Imperios', 'Clanes y tribus', 'Ciudades-Estado', 'Familias nucleares'], a: 1, explanation: 'El sedentarismo permitió que las familias se agruparan en organizaciones más grandes como clanes (descendencia común) y tribus (unión de varios clanes).' },
+                { q: '¿A qué elemento del Estado hace referencia el concepto de "Nación"?', o: ['Al territorio', 'Al gobierno', 'A la población', 'A la soberanía'], a: 2, explanation: 'Nación se refiere al componente humano (población) que comparte una identidad común (cultura, idioma, historia).' },
+                { q: '¿A qué elemento del Estado hace referencia el concepto de "País"?', o: ['A la población', 'Al territorio', 'Al orden jurídico', 'Al gobierno'], a: 1, explanation: 'País generalmente se refiere al componente geográfico o físico del Estado, es decir, su territorio.' },
+                { q: 'Las micronaciones tienen varios elementos del Estado, pero carecen de:', o: ['Población', 'Territorio', 'Gobierno', 'Reconocimiento internacional'], a: 3, explanation: 'Aunque puedan tener población, un pequeño territorio y un gobierno autoproclamado, carecen del reconocimiento de otros Estados, clave para la soberanía externa.' },
+                { q: 'Según Sócrates, ¿cuál era la peor de las formas puras de gobierno?', o: ['Democracia', 'Monarquía', 'Aristocracia', 'Tiranía'], a: 0, explanation: 'Para filósofos como Sócrates y Platón, la democracia era vista como el gobierno de la multitud ignorante, propensa a la demagogia y al caos.' },
+                { q: '¿Cómo se le llama a la potestad o derecho de autodeterminación de los pueblos?', o: ['Gobierno', 'Soberanía', 'Democracia', 'Constitución'], a: 1, explanation: 'La soberanía es el poder supremo del Estado para gobernarse a sí mismo, sin interferencia externa.' },
+                { q: 'El conjunto de instituciones que llevan a cabo la labor política y conducción del Estado se llama:', o: ['Territorio', 'Población', 'Gobierno', 'Nación'], a: 2, explanation: 'El gobierno es el brazo ejecutor del Estado, el conjunto de órganos que administran y dirigen el poder político.' },
+                { q: 'Elemento del Estado que reúne a los otros en un solo ente, similar al contrato social.', o: ['El poder ejecutivo', 'La Constitución / Orden Jurídico', 'El territorio', 'La soberanía'], a: 1, explanation: 'El orden jurídico (cuya norma suprema es la Constitución) es el pacto que da forma y cohesión al Estado, estableciendo las reglas para todos sus elementos.' },
+                { q: 'Con el sistema de división de poderes se evita:', o: ['La participación ciudadana.', 'La existencia de un gobierno.', 'Reunir todo el poder en manos de una sola persona.', 'La creación de leyes.'], a: 2, explanation: 'La idea de Montesquieu de dividir el poder en Legislativo, Ejecutivo y Judicial busca crear un sistema de pesos y contrapesos para evitar el abuso y la tiranía.' },
+                { q: 'La forma del Estado mexicano es la de:', o: ['Monarquía Constitucional', 'República Centralista', 'República Federal', 'Estado Unitario'], a: 2, explanation: 'México es una federación compuesta por estados libres y soberanos en su régimen interior, pero unidos en un pacto federal.' },
+                { q: 'Nuestra forma de gobierno es:', o: ['Monarquía Parlamentaria', 'Democracia representativa, laica y presidencialista.', 'Democracia directa y socialista.', 'Aristocracia federal y laica.'], a: 1, explanation: 'Es una democracia representativa (elegimos representantes), laica (separación Iglesia-Estado) y presidencialista (el presidente es jefe de Estado y de Gobierno).' },
+                { q: 'Una comunidad nómada viaja por el desierto; tienen líder y reglas, pero no un lugar fijo. ¿Qué elemento del Estado les falta?', o: ['Población', 'Gobierno', 'Territorio', 'Soberanía'], a: 2, explanation: 'Para ser un Estado, se requiere un asentamiento permanente en un espacio geográfico definido, es decir, un territorio.' },
+                { q: 'Un vasto territorio en la Antártida no tiene habitantes permanentes. ¿Qué elemento del Estado le falta?', o: ['Población', 'Territorio', 'Gobierno', 'Orden Jurídico'], a: 0, explanation: 'No puede haber un Estado sin un grupo humano que lo habite de forma estable, es decir, una población.' },
+                { q: 'En la isla de "Harmonia", todos cooperan pero no hay leyes ni autoridad formal. ¿Qué elemento del Estado falta?', o: ['Territorio', 'Gobierno / Soberanía', 'Población', 'Nación'], a: 1, explanation: 'La ausencia de una estructura de poder organizada que tome decisiones y las haga cumplir significa que carece de gobierno y soberanía.' },
+                { q: '"Sealand" es una plataforma en el mar con gente y gobierno, pero ningún país lo reconoce. ¿Qué elemento le falta?', o: ['Constitución', 'Soberanía interna', 'Reconocimiento Internacional', 'Población suficiente'], a: 2, explanation: 'El reconocimiento por parte de la comunidad internacional es un factor clave para que la soberanía de un Estado sea efectiva en el exterior.' },
+                { q: 'En la novela "Un Mundo Feliz", el Estado lo controla todo mediante condicionamiento. Esto es un ejemplo de:', o: ['Democracia', 'Anarquía', 'Totalitarismo', 'Federalismo'], a: 2, explanation: 'El totalitarismo es un sistema en el que el Estado busca controlar todos los aspectos de la vida pública y privada de sus ciudadanos.' },
+                { q: 'En "Starship Troopers", para votar hay que realizar servicio militar. Este sistema define a un tipo específico de ____, dividiendo a la gente en "civiles" y "ciudadanos".', o: ['Territorio', 'Gobierno', 'Población', 'Soberanía'], a: 2, explanation: 'Esta regla establece una distinción dentro del elemento humano del Estado, la población, creando diferentes estatus de ciudadanía.' },
+                { q: 'En "El Señor de los Anillos", Mordor es una región delimitada por montañas y controlada por Sauron. Estas tierras representan su:', o: ['Población', 'Territorio', 'Orden Jurídico', 'Nación'], a: 1, explanation: 'El territorio es el espacio físico o geográfico sobre el cual el Estado (o en este caso, el poder de Sauron) ejerce su dominio.' },
+                { q: 'En "RoboCop", las 3 directivas principales actúan como el ____ que rige las acciones del agente del Estado.', o: ['Orden Jurídico / Constitución', 'Territorio', 'Población', 'Gobierno'], a: 0, explanation: 'Estas directivas son un conjunto de normas supremas e inviolables que dictan el comportamiento de RoboCop, funcionando como su marco legal o constitucional.' },
+                { q: 'En "Los Juegos del Hambre", el Capitolio, liderado por Snow, ejerce poder absoluto sobre los distritos. El Capitolio funciona como el:', o: ['Pueblo', 'Territorio', 'Gobierno', 'País'], a: 2, explanation: 'El Capitolio es la sede del poder político y administrativo, la estructura que toma las decisiones y las impone sobre el resto del territorio, es decir, el gobierno.' },
+                { q: 'En "V de Venganza", el régimen de Norsefire controla Gran Bretaña con poder totalitario. Esta forma de gobierno se clasifica como:', o: ['Democracia', 'Monarquía Constitucional', 'Tiranía / Gobierno Despótico', 'Aristocracia'], a: 2, explanation: 'Un gobierno que ejerce el poder de forma absoluta, sin someterse a leyes y en su propio beneficio, es la definición clásica de tiranía o despotismo.' },
+                { q: 'En "Blade Runner", las leyes que determinan los derechos de los "replicantes" son parte del ____ de ese Estado.', o: ['Territorio', 'Orden Jurídico', 'Población humana', 'Gobierno democrático'], a: 1, explanation: 'El conjunto de leyes, normas y regulaciones que estructuran una sociedad y definen derechos y obligaciones componen su orden jurídico.' },
+                { q: 'En "Harry Potter", el Ministerio de Magia, bajo Umbridge, emite Decretos Educacionales que limitan libertades. Este es un ejemplo de un ____ autoritario.', o: ['Territorio', 'Población', 'Gobierno', 'Orden Jurídico'], a: 2, explanation: 'El Ministerio de Magia y su personal son las instituciones que ejercen el poder y administran la comunidad mágica, es decir, son el gobierno.' },
+                { q: 'En "Star Wars", el Emperador disuelve el Senado Galáctico, concentrando en sí mismo la capacidad de crear leyes. Al hacer esto, asume completamente el poder:', o: ['Ejecutivo', 'Judicial', 'Legislativo', 'Militar'], a: 2, explanation: 'El poder de crear, modificar y derogar las leyes corresponde a la rama legislativa del gobierno, que en este caso es absorbida por una sola figura.' },
+                { q: 'En "Gattaca", el estatus de una persona es determinado por su genética. Este sistema define a su ____ en función de un criterio biológico.', o: ['Territorio', 'Gobierno', 'Población', 'Soberanía'], a: 2, explanation: 'El criterio genético se aplica para clasificar y estratificar al componente humano del Estado, es decir, a su población.' },
+                { q: 'En "1984" de George Orwell, el Partido altera constantemente los registros históricos y las leyes. Esta manipulación es una perversión del elemento del Estado conocido como:', o: ['Población', 'Territorio', 'Soberanía', 'Orden Jurídico'], a: 3, explanation: 'El orden jurídico se basa en la estabilidad y certeza de la ley. Al alterarlo constantemente a voluntad, el Partido destruye este principio fundamental.' }
+            ]
+        },
+        intro_derecho: {
+            title: 'Examen Parcial de Introducción al Derecho', totalQuestions: 30, isMultiAnswer: false,
+            questions: [
+                { q: '¿Cómo se le llama a aquella prerrogativa, premio o beneficio otorgado o reconocido por la norma jurídica?', o: ['Derecho', 'Constitución', 'Ética', 'Moral'], a: 0, explanation: 'En su sentido subjetivo, el derecho es la facultad o prerrogativa que tiene un individuo para hacer o exigir algo, reconocida por la ley.' },
+                { q: '¿Cuál es la norma suprema del país?', o: ['Tratados Internacionales', 'Constitución', 'Código Civil', 'Leyes Federales'], a: 1, explanation: 'La Constitución es la "Ley Suprema de toda la Unión", de la cual emanan todas las demás leyes y a la que ninguna puede contradecir.' },
+                { q: 'Es un tipo de norma que emana de la propia persona y es de cumplimiento voluntario, condicionada solo a la consciencia humana.', o: ['Moral', 'Jurídica', 'Ética', 'Social'], a: 2, explanation: 'Las normas éticas son autónomas (impuestas por uno mismo) y su sanción es interna (remordimiento), a diferencia de las jurídicas que son externas y coercitivas.' },
+                { q: 'Es un tipo de norma que surge de un grupo de personas que comparten valores y costumbres, y exigen cierto comportamiento.', o: ['Moral', 'Ética', 'Jurídica', 'Individual'], a: 0, explanation: 'Las normas morales son dictadas por la sociedad o un grupo, y su incumplimiento suele llevar a una sanción social (rechazo, crítica).' },
+                { q: '¿Cómo se le llama al vínculo que se establece entre al menos dos personas por un acto o hecho jurídico?', o: ['Contrato Social', 'Relación Jurídica', 'Amistad Legal', 'Hecho Jurídico'], a: 1, explanation: 'Una relación jurídica es el vínculo entre un sujeto activo (quien tiene el derecho) y un sujeto pasivo (quien tiene la obligación).' },
+                { q: 'Tipo de persona que se define como un ente humano capaz de gozar y ejercer sus derechos y obligaciones.', o: ['Moral', 'Jurídica', 'Física', 'Pública'], a: 2, explanation: 'Una persona física es el ser humano individual, reconocido por el derecho como titular de derechos y obligaciones.' },
+                { q: 'Rama del derecho que contiene relaciones de supra a subordinación (Estado sobre particulares).', o: ['Público', 'Privado', 'Social', 'Civil'], a: 0, explanation: 'El Derecho Público regula la organización del Estado y sus relaciones con los ciudadanos, donde el Estado actúa con poder soberano.' },
+                { q: 'Rama del derecho que regula relaciones jurídicas de coordinación (entre particulares en un plano de igualdad).', o: ['Público', 'Penal', 'Fiscal', 'Privado'], a: 3, explanation: 'El Derecho Privado regula las relaciones entre particulares, quienes se encuentran en una posición de igualdad jurídica.' },
+                { q: '¿Qué disciplina del derecho estudia las contribuciones (impuestos, derechos, etc.)?', o: ['Civil', 'Fiscal', 'Mercantil', 'Penal'], a: 1, explanation: 'El Derecho Fiscal (o Tributario) se encarga de regular la recaudación de ingresos por parte del Estado para el gasto público.' },
+                { q: '¿Qué disciplina del derecho estudia las penas y los delitos?', o: ['Administrativo', 'Fiscal', 'Penal', 'Civil'], a: 2, explanation: 'El Derecho Penal define qué conductas son consideradas delitos y establece las sanciones (penas) correspondientes.' },
+                { q: '¿Qué disciplina estudia al comerciante y los actos de comercio?', o: ['Mercantil', 'Civil', 'Fiscal', 'Público'], a: 0, explanation: 'El Derecho Mercantil regula las actividades comerciales, a los comerciantes y las relaciones que surgen de los actos de comercio.' },
+                { q: 'Disciplina que, entre otras cosas, regula los bienes, derechos reales y contratos.', o: ['Mercantil', 'Penal', 'Civil', 'Fiscal'], a: 2, explanation: 'El Derecho Civil es la rama que regula las relaciones personales y patrimoniales más generales entre las personas (contratos, familia, propiedad, etc.).' },
+                { q: 'Norma que se encuentra por debajo de la Constitución, pero podría estar al mismo nivel en caso de derechos humanos.', o: ['Leyes Federales', 'Tratados Internacionales', 'Reglamentos', 'Decretos'], a: 1, explanation: 'Según la Suprema Corte, los tratados internacionales de derechos humanos están al mismo nivel jerárquico que la Constitución.' },
+                { q: 'Acontecimientos o fenómenos naturales que ocurren sin la voluntad de las partes pero generan consecuencias jurídicas.', o: ['Actos Jurídicos', 'Negocios Jurídicos', 'Hechos Jurídicos', 'Contratos'], a: 2, explanation: 'Un hecho jurídico es cualquier acontecimiento (natural o humano) que produce efectos legales, sin que necesariamente haya intención de producirlos.' },
+                { q: 'Hechos generadores de consecuencias jurídicas que solo pueden ocurrir mediante la voluntad de las partes.', o: ['Actos Jurídicos', 'Hechos Naturales', 'Hechos Jurídicos', 'Fenómenos Sociales'], a: 0, explanation: 'Un acto jurídico es una manifestación de la voluntad con la intención expresa de crear, modificar o extinguir derechos y obligaciones.' },
+                { q: '¿Qué es lo lícito?', o: ['Todo lo que está permitido expresamente en la ley.', 'Todo lo que no está prohibido por la ley.', 'Todo lo que es moralmente aceptado.', 'Únicamente lo que dice la Constitución.'], a: 1, explanation: 'El principio de legalidad para los particulares establece que "todo lo que no está prohibido, está permitido".' },
+                { q: '¿Cuántas constituciones existen y están vigentes actualmente en nuestro país?', o: ['1, la federal.', '32, una por cada estado.', '2, la federal y la de la CDMX.', '33, la federal y una por cada entidad federativa.'], a: 3, explanation: 'Debido a nuestro sistema federal, existe la Constitución federal que rige para todo el país y cada uno de los 32 estados tiene su propia constitución local.' },
+                { q: 'Poder público que se encarga de crear la norma jurídica.', o: ['Legislativo', 'Ejecutivo', 'Judicial', 'Federal'], a: 0, explanation: 'La función principal del Poder Legislativo (Congreso de la Unión a nivel federal) es la creación y modificación de las leyes.' },
+                { q: 'Poder público que se encarga de cumplir y hacer cumplir la norma jurídica.', o: ['Legislativo', 'Ejecutivo', 'Judicial', 'Estatal'], a: 1, explanation: 'El Poder Ejecutivo (encabezado por el Presidente) tiene la función de administrar el Estado y ejecutar las leyes aprobadas por el Legislativo.' },
+                { q: 'Poder público que se encarga de resolver controversias respecto a la aplicación de la norma jurídica.', o: ['Legislativo', 'Ejecutivo', 'Judicial', 'Municipal'], a: 2, explanation: 'El Poder Judicial (jueces, magistrados y ministros) se encarga de interpretar las leyes y resolver los conflictos legales que se presenten.' },
+                { q: 'CASO 1: "El Congreso aprueba una nueva Ley. El Presidente la publica. Un Juez resuelve un caso sobre ella." El Congreso actúa como Poder:', o: ['Ejecutivo', 'Judicial', 'Legislativo', 'Ciudadano'], a: 2, explanation: 'La aprobación de una ley es la función por excelencia del Poder Legislativo.' },
+                { q: 'CASO 1: En la misma noticia, el Presidente, al publicar la ley, actúa como cabeza del Poder:', o: ['Legislativo', 'Ejecutivo', 'Judicial', 'Estatal'], a: 1, explanation: 'La promulgación y publicación de las leyes es una facultad y obligación del Poder Ejecutivo para que entren en vigor.' },
+                { q: 'CASO 1: El Juez de Distrito que resuelve la controversia entre las empresas forma parte del Poder:', o: ['Ejecutivo', 'Legislativo', 'Supremo', 'Judicial'], a: 3, explanation: 'Los jueces y tribunales son los órganos encargados de impartir justicia, conformando el Poder Judicial.' },
+                { q: 'CASO 1: La nueva ley debe respetar los derechos humanos de libertad de expresión y privacidad garantizados en la:', o: ['Ley General de Ciberseguridad', 'Constitución Política de los Estados Unidos Mexicanos', 'Código Penal Federal', 'Ley de la Policía Federal'], a: 1, explanation: 'La Constitución es la norma suprema que contiene los derechos fundamentales que todas las demás leyes deben respetar.' },
+                { q: 'CASO 1: La nueva ley aplica en todo el país y regula acciones del Estado y particulares. Por su ámbito, es de Derecho:', o: ['Privado', 'Social', 'Público', 'Internacional'], a: 2, explanation: 'Al regular la actuación del Estado y su relación con los ciudadanos, se enmarca dentro del Derecho Público.' },
+                { q: 'CASO 2: Ana compra un café. Al pagar, se compromete a dar dinero y la cafetería a entregar el producto. Esta transacción es un:', o: ['Hecho jurídico de la naturaleza', 'Acto Jurídico (contrato de compra-venta)', 'Delito', 'Hecho jurídico del hombre sin voluntad'], a: 1, explanation: 'Es un acto jurídico porque ambas partes manifiestan su voluntad con la intención de crear derechos y obligaciones recíprocas.' },
+                { q: 'CASO 2: Al comprar el café, Ana adquiere el ____ de recibir su bebida, y la cafetería tiene la ____ de entregarla.', o: ['poder / sumisión', 'derecho / obligación', 'privilegio / carga', 'gusto / necesidad'], a: 1, explanation: 'Esta es la estructura básica de una relación jurídica: un sujeto tiene un derecho (Ana a recibir el café) y otro una obligación (la cafetería a entregarlo).' },
+                { q: 'CASO 2: Un fuerte viento derriba una maceta que golpea un auto, causando daños. Este evento, que genera consecuencias legales, es un:', o: ['Acto Jurídico', 'Contrato', 'Hecho Jurídico de la naturaleza', 'Negocio Jurídico'], a: 2, explanation: 'Es un hecho de la naturaleza (viento) que, sin voluntad humana directa, produce consecuencias legales (la obligación de reparar el daño).' },
+                { q: 'CASO 2: Ana es una persona ____, y "Café del Sol, S.A. de C.V.", es una persona ____.', o: ['Física / Moral', 'Jurídica / Física', 'Moral / Física', 'Pública / Privada'], a: 0, explanation: 'Ana es un individuo (persona física) y la empresa es una entidad creada por el derecho (persona moral o jurídica).' },
+                { q: 'CASO 2: La relación entre Ana y la cafetería es entre particulares en un plano de igualdad. Pertenece al Derecho:', o: ['Público', 'Social', 'Penal', 'Privado'], a: 3, explanation: 'Al ser una relación entre dos particulares (individuo y empresa privada) sin la intervención del Estado como autoridad, se rige por el Derecho Privado.' }
+            ]
+        },
+        ingles: {
+            title: 'Examen Parcial de Inglés', totalQuestions: 20, isMultiAnswer: false,
+            questions: [
+                { q: '1. Da la bienvenida a tu cliente (Bienvenido a mi spa)', o: ["Welcome to my spa", "Hello my spa", "This is my spa", "I welcome the spa"], a: 0, explanation: '"Welcome to..." es la forma estándar y correcta de dar la bienvenida a un lugar.' },
+                { q: '2. Saluda por la mañana (Buenos días)', o: ["Good day", "Good morning", "Morning good", "Hello morning"], a: 1, explanation: '"Good morning" es el saludo específico para la mañana.' },
+                { q: '3. Preséntate (Mi nombre es...)', o: ["My name is...", "I am name...", "Me is name...", "Name of me..."], a: 0, explanation: 'La estructura correcta y común para presentarse es "My name is...".' },
+                { q: '4. Di tu profesión (Soy cosmetóloga)', o: ["I have cosmetology", "I am years old", "I am a cosmetologist", "I work cosmetologist"], a: 2, explanation: 'Para decir tu profesión se usa el verbo "to be": "I am a/an [profesión]".' },
+                { q: '5. Pregunta cómo está (¿Cómo estás hoy?)', o: ["How are you today?", "What are you today?", "How you are today?", "You are how today?"], a: 0, explanation: 'La pregunta correcta para saber cómo está alguien es "How are you?".' },
+                { q: '6. Ofrece un tratamiento (¿Te gustaría un tratamiento cosmetológico?)', o: ["You like a cosmetology treatment?", "Do you want cosmetology treatment?", "You would like a cosmetology treatment?", "Would you like a cosmetology treatment?"], a: 3, explanation: '"Would you like...?" es la forma educada de ofrecer algo.' },
+                { q: '7. Pide que llene documentos (Por favor rellena estos documentos)', o: ["Please fill these documents", "Fill documents now", "You must fill documents", "Please documents fill"], a: 0, explanation: '"Fill" o "fill out" es el verbo correcto para completar formularios. La estructura es "Please fill [out] these documents".' },
+                { q: '8. Describe los formatos (Es un consentimiento informado, historial clínico y aviso de privacidad)', o: ["Is informed consent, clinical history and privacy notice", "It is an informed consent, a clinical history and a privacy notice", "Has informed consent, clinical history and privacy notice", "Are informed consent, clinical history and privacy notice"], a: 1, explanation: 'Se utiliza "It is" para presentar o describir algo en singular.' },
+                { q: '9. Pide que se siente (Siéntate en esta silla)', o: ["Sit this chair", "You sit in this chair", "Sit down on this chair", "Chair sit down"], a: 2, explanation: '"Sit down on..." es la forma correcta de indicar a alguien que tome asiento en un lugar específico.' },
+                { q: '10. Describe el primer paso (Primero lavaremos y enjuagaremos tu cara)', o: ["First we will wash and rinse your face", "First we do wash and rinse face", "First wash and rinse we will your face", "We will face wash and rinse first"], a: 0, explanation: 'La estructura correcta para acciones futuras es Sujeto + will + verbo. "First" indica el orden.' },
+                { q: '11. Describe el segundo paso (Después exfoliaremos tu frente)', o: ["Later we exfoliate your forehead", "Then we will exfoliate your forehead", "After we are exfoliate your forehead", "We then exfoliate forehead"], a: 1, explanation: '"Then" es un conector común para indicar la siguiente acción en una secuencia.' },
+                { q: '12. Describe el tercer paso (Aplicaremos una mascarilla facial)', o: ["We will apply a facial mask", "We apply a mask for face", "A facial mask we apply", "We applying a facial mask"], a: 0, explanation: 'Nuevamente, la estructura para una acción futura es Sujeto + will + verbo + objeto.' },
+                { q: '13. Describe el masaje (Masajearemos tus mejillas, cuello y hombros)', o: ["We will massage your cheeks, neck and shoulders", "We are massage your cheeks, neck and shoulders", "We massage of your cheeks, neck and shoulders", "Your cheeks, neck and shoulders we will massage"], a: 0, explanation: 'La oración sigue la estructura estándar de futuro simple: Sujeto + will + verbo + objeto.' },
+                { q: '14. Describe el paso final (Finalmente aplicaremos crema y protector solar)', o: ["Final we apply cream and sunscreen", "Finally we apply cream and sunscreen", "Finally we will apply cream and sunscreen", "At the end we apply cream and sunscreen"], a: 2, explanation: '"Finally" es el adverbio correcto para indicar la última acción. Se usa la estructura de futuro con "will".' },
+                { q: '15. Ofrece un tratamiento corporal (¿Quieres un tratamiento corporal?)', o: ["You want a body treatment?", "Do you want a body treatment?", "Are you want a body treatment?", "Does you want a body treatment?"], a: 1, explanation: 'Para preguntar con "you", se usa el auxiliar "Do". "Do you want...?"' },
+                { q: '16. Pide que se recueste (Recuéstate en esta cama)', o: ["Lay down on this bed", "You lay on this bed", "Lay down this bed", "Lie this bed"], a: 0, explanation: '"Lay down" es la instrucción (imperativo) correcta para pedir a alguien que se acueste.' },
+                { q: '17. Pide que se desvista (Primero tienes que desvestirte)', o: ["First you must to get undressed", "First you have get undressed", "First you must get undressed", "You must undressed first"], a: 2, explanation: 'El verbo modal "must" va seguido del verbo en su forma base, sin "to".' },
+                { q: '18. Pide que se quite los accesorios (Remueve todas tus joyas y accesorios)', o: ["Remove all your jewelry and accessories", "Take out your all jewelry and accessories", "All your jewelry and accessories remove", "You remove all your jewelry and accessories"], a: 0, explanation: '"Remove" es el verbo apropiado y la oración está en modo imperativo, dando una instrucción directa.' },
+                { q: '19. Te sugiero que te relajes (a ti misma)', o: ["I suggest you relax", "I suggest you to relax yourself", "I suggest relaxing you", "You relax I suggest"], a: 1, explanation: 'La estructura "I suggest you to..." es una forma común, y "relax yourself" es el reflexivo correcto.' },
+                { q: '20. Describe una acción (Ella frotará tu espalda y aplicará suero)', o: ["She will rubs your back and applies serum", "She is rub your back and apply serum", "She will rub your back and apply serum", "She rubs your back and will apply serum"], a: 2, explanation: 'Para una acción futura, se usa "will" seguido del verbo en su forma base ("rub", "apply"), sin la "-s".' }
+            ]
+        },
+        economia_empresa: {
+            title: 'Examen Parcial de Economía de la Empresa', totalQuestions: 20, isMultiAnswer: false,
+            caseStudies: {
+                caso1: `<h3>Caso 1: Análisis Financiero de "Manufacturas del Bajío, S.A."</h3>
+                <p>A continuación se presenta el balance general simplificado de la empresa:</p>
+                <table class="financial-table">
+                    <tr><th>Activos Circulantes</th><th></th><th>Pasivos Circulantes</th><th></th></tr>
+                    <tr><td>Caja y Bancos (Efectivo)</td><td>$50,000</td><td>Cuentas por Pagar (Proveedores)</td><td>$100,000</td></tr>
+                    <tr><td>Cuentas por Cobrar (Clientes)</td><td>$150,000</td><td>Préstamos a Corto Plazo</td><td>$50,000</td></tr>
+                    <tr><td>Inventario (Materia Prima)</td><td>$200,000</td><td><b>Total Pasivo Circulante</b></td><td><b>$150,000</b></td></tr>
+                    <tr><td><b>Total Activo Circulante</b></td><td><b>$400,000</b></td><td></td><td></td></tr>
+                </table>`,
+                caso2: `<h3>Caso 2: Decisión de Inversión en Proyectos</h3>
+                <p>Un agronegocio evalúa dos proyectos. Se conoce la volatilidad histórica de proyectos similares:</p>
+                <ul><li><b>Proyecto A (Cultivo Hidropónico):</b> Se espera un rendimiento del 15% con una Desviación Estándar del 7%.</li>
+                <li><b>Proyecto B (Exportación de Berries):</b> Se espera un rendimiento del 20% con una Desviación Estándar del 12%.</li></ul>`,
+                caso3: `<h3>Caso 3: Riesgo de Mercado (Beta)</h3>
+                <p>Un analista observa el comportamiento de 3 acciones frente al mercado (IPC). Use la fórmula: Beta = (% Cambio en Acción) / (% Cambio en Mercado).</p>
+                 <table class="financial-table">
+                    <tr><th>Escenario</th><th>% Cambio Mercado (IPC)</th><th>% Cambio Acción A (Consumo)</th><th>% Cambio Acción B (Tecnología)</th><th>% Cambio Acción C (Minería)</th></tr>
+                    <tr><td>1 (Positivo)</td><td>+10%</td><td>+8%</td><td>+15%</td><td>+20%</td></tr>
+                    <tr><td>2 (Negativo)</td><td>-5%</td><td>-4%</td><td>-7.5%</td><td>-10%</td></tr>
+                </table>`,
+                caso4: `<h3>Caso 4: Riesgo Operativo</h3>
+                <p>Una empresa de logística tiene costos fijos de $5,000,000 al año y costos variables de $100 por envío. Realiza 80,000 envíos al año a un precio de $250. Existe una probabilidad del 10% de que una falla en su sistema central de ruteo cause pérdidas y costos por $2,000,000.</p>`,
+                caso5: `<h3>Caso 5: Evaluación de Proyectos (Sharpe)</h3>
+                <p>Se evalúa invertir en una nueva planta de energía solar. La inversión tiene un rendimiento esperado del 18% y una desviación estándar del 10%. La tasa libre de riesgo (CETES a 28 días) es del 8%.</p>`
+            },
+            questions: [
+                { q: 'CASO 1: Calcula el Ratio de Liquidez Corriente (Activo Circulante / Pasivo Circulante).', o: ["0.37", "2.66", "2.0", "1.5"], a: 1, explanation: 'Se calcula dividiendo el Total Activo Circulante ($400,000) entre el Total Pasivo Circulante ($150,000), lo que da como resultado 2.66.' },
+                { q: 'CASO 1: Ahora, calcula la Prueba Ácida ((Activo Circulante - Inventario) / Pasivo Circulante).', o: ["0.33", "2.66", "1.33", "1.0"], a: 2, explanation: 'Se resta el Inventario del Activo Circulante ($400,000 - $200,000 = $200,000) y se divide entre el Pasivo Circulante ($150,000), dando 1.33.' },
+                { q: 'CASO 1: Finalmente, calcula la Razón de Efectivo (Efectivo / Pasivo Circulante).', o: ["0.33", "1.0", "0.5", "0.25"], a: 0, explanation: 'Se divide el Efectivo ($50,000) entre el Pasivo Circulante ($150,000), resultando en 0.33.' },
+                { q: 'CASO 2: La Desviación Estándar es una medida de riesgo (volatilidad). ¿Qué nos dice la del Proyecto A (7%)?', o: ["Que el rendimiento del proyecto nunca variará.", "Que es un proyecto sin riesgo.", "Que sus rendimientos tienden a desviarse un 7% del promedio esperado.", "Que siempre rendirá un 7%."], a: 2, explanation: 'Una desviación estándar más baja indica que los resultados históricos han estado más cerca del promedio, lo que sugiere menor volatilidad o riesgo.' },
+                { q: 'CASO 2: ¿Qué nos dice la Desviación Estándar del Proyecto B (12%)?', o: ["Que es un proyecto más estable y predecible que el A.", "Que sus rendimientos son más volátiles y dispersos que los del A.", "Que garantiza una pérdida del 12%.", "Que es la mejor opción de inversión."], a: 1, explanation: 'Una desviación estándar más alta significa que los rendimientos han variado más ampliamente respecto al promedio, lo que implica mayor incertidumbre y riesgo.' },
+                { q: 'CASO 2: Basado únicamente en la volatilidad, ¿cuál de los dos proyectos se considera más riesgoso?', o: ["El Proyecto A (Cultivo Hidropónico).", "Ambos tienen el mismo riesgo.", "El Proyecto B (Exportación de Berries).", "Es imposible determinarlo."], a: 2, explanation: 'El Proyecto B es más riesgoso porque su desviación estándar (12%) es mayor que la del Proyecto A (7%).' },
+                { q: 'CASO 3: Calcula la Beta de la Acción A (Consumo).', o: ["0.8", "1.0", "1.2", "0.5"], a: 0, explanation: 'Beta = (8% / 10%) = 0.8. O también (-4% / -5%) = 0.8. La acción se mueve un 20% menos que el mercado.' },
+                { q: 'CASO 3: Calcula la Beta de la Acción B (Tecnología).', o: ["1.0", "1.5", "2.0", "0.75"], a: 1, explanation: 'Beta = (15% / 10%) = 1.5. O también (-7.5% / -5%) = 1.5. La acción se mueve un 50% más que el mercado.' },
+                { q: 'CASO 3: Calcula la Beta de la Acción C (Minería).', o: ["1.5", "1.8", "2.0", "2.5"], a: 2, explanation: 'Beta = (20% / 10%) = 2.0. O también (-10% / -5%) = 2.0. La acción se mueve el doble que el mercado.' },
+                { q: 'CASO 3: Una Beta > 1 indica que la acción es más volátil que el mercado. ¿Cuál de las acciones es considerada "agresiva"?', o: ["Acción A", "Acción A y B", "Acción B y C", "Ninguna"], a: 2, explanation: 'Las acciones B (Beta=1.5) y C (Beta=2.0) son más volátiles que el mercado (Beta > 1), por lo que se consideran agresivas.' },
+                { q: 'CASO 3: Ordena las acciones de la MENOS riesgosa (defensiva) a la MÁS riesgosa (agresiva).', o: ["A, B, C", "C, B, A", "B, A, C", "A, C, B"], a: 0, explanation: 'El orden se basa en el valor de Beta de menor a mayor: A (0.8) es la menos riesgosa, seguida por B (1.5) y finalmente C (2.0).' },
+                { q: 'CASO 4: ¿Cuál es el costo esperado anual del riesgo operativo? (Probabilidad de Falla x Costo de la Falla)', o: ["$2,000,000", "$200,000", "$500,000", "$100,000"], a: 1, explanation: 'Se calcula multiplicando la probabilidad del evento (10% o 0.10) por su costo ($2,000,000), lo que resulta en $200,000.' },
+                { q: 'CASO 4: ¿Cuál sería el "verdadero" costo fijo total de la empresa si se incluye el costo esperado del riesgo?', o: ["$5,000,000", "$7,000,000", "$5,200,000", "$5,100,000"], a: 2, explanation: 'Se suma el costo fijo base ($5,000,000) al costo esperado del riesgo ($200,000), dando un total de $5,200,000.' },
+                { q: 'CASO 4: Calcula la ganancia operativa ANTES de considerar el riesgo (Ingresos Totales - Costos Fijos - Costos Variables Totales).', o: ["$7,000,000", "$12,000,000", "$20,000,000", "$8,000,000"], a: 0, explanation: 'Ingresos (80,000 * $250) - Costos Fijos ($5M) - Costos Variables (80,000 * $100) = $20M - $5M - $8M = $7,000,000.' },
+                { q: 'CASO 4: ¿Cuál sería la ganancia "ajustada por riesgo" de la empresa? (Ganancia Operativa - Costo Esperado del Riesgo)', o: ["$6,800,000", "$5,000,000", "$4,800,000", "$7,800,000"], a: 0, explanation: 'Se resta el costo esperado del riesgo ($200,000) de la ganancia operativa ($7,000,000), resultando en $6,800,000.' },
+                { q: 'CASO 5: Calcula la Razón de Sharpe para la planta solar. Fórmula: (Rendimiento Inversión - Tasa sin Riesgo) / Desviación Estándar.', o: ["1.8", "0.1", "2.25", "1.0"], a: 3, explanation: 'Se calcula (18% - 8%) / 10% = 10% / 10% = 1.0. La inversión genera un 1% de rendimiento extra por cada 1% de riesgo.' },
+                { q: 'CASO 5: Un Sharpe Ratio de 1.0 es generalmente considerado:', o: ["Muy malo", "Pobre", "Aceptable / Bueno", "Excepcional"], a: 2, explanation: 'Un valor de 1.0 o superior se considera bueno, ya que indica que la inversión compensa adecuadamente el riesgo asumido.' },
+                { q: 'CASO 5: Se analiza un bono corporativo con rendimiento del 12%, desviación del 5% y tasa libre de riesgo del 8%. ¿Cuál es su Sharpe Ratio?', o: ["0.8", "1.2", "2.4", "0.5"], a: 0, explanation: 'Se calcula (12% - 8%) / 5% = 4% / 5% = 0.8.' },
+                { q: 'CASO 5: Comparando la planta solar (Sharpe = 1.0) con el bono (Sharpe = 0.8), ¿qué opción ofrece mejor rendimiento ajustado por riesgo?', o: ["El bono corporativo", "Ambos son iguales", "La planta de energía solar", "Ninguno es una buena inversión"], a: 2, explanation: 'La planta solar es mejor opción porque tiene un Ratio de Sharpe más alto, lo que significa que genera más rendimiento por cada unidad de riesgo.' },
+                { q: '¿Qué tipo de riesgo miden principalmente la Desviación Estándar, Beta y el Ratio de Sharpe?', o: ["Riesgo Operativo", "Riesgo Legal", "Riesgo Financiero y de Mercado", "Riesgo Reputacional"], a: 2, explanation: 'Estas tres son herramientas estadísticas fundamentales para medir y comparar el riesgo asociado a las fluctuaciones del mercado y los activos financieros.' }
+            ]
+        },
+        derecho_mercantil: {
+            title: 'Examen Parcial de Derecho Mercantil', totalQuestions: 30, isMultiAnswer: false,
+            questions: [
+                { q: '¿Quién es considerado comerciante?', o: ["Cualquiera que compre y venda algo una vez.", "Solo las grandes empresas transnacionales.", "Persona física o moral que ejerce el comercio como su ocupación principal.", "Únicamente las personas que tienen un local físico."], a: 2, explanation: 'La clave es la habitualidad y que sea su ocupación ordinaria, no un acto aislado.' },
+                { q: 'Un acto de comercio es aquel que implica:', o: ["Un intercambio de bienes sin ganancia.", "Lucro o especulación comercial.", "Una actividad artesanal para consumo propio.", "Cualquier actividad realizada por una persona."], a: 1, explanation: 'El propósito de lucro (ganancia) o especulación (comprar para revender más caro) es lo que define a un acto de comercio.' },
+                { q: '¿Quiénes pueden ser comerciantes?', o: ["Solo personas físicas.", "Solo personas morales.", "Tanto personas físicas como morales.", "Solo los que tienen más de 18 años."], a: 2, explanation: 'El derecho reconoce tanto a individuos (personas físicas) como a entidades (personas morales, como las S.A. de C.V.) como comerciantes.' },
+                { q: 'Las personas morales nacionales, ¿qué requisito deben cumplir para ser comerciantes?', o: ["Tener más de 100 empleados.", "Estar legalmente constituidas.", "Vender productos al extranjero.", "Tener sucursales en todo el país."], a: 1, explanation: 'Deben estar conformadas de acuerdo con las leyes mercantiles de México, por ejemplo, mediante un acta constitutiva ante notario.' },
+                { q: 'Las personas morales extranjeras, además de estar constituidas, ¿qué requisito deben cumplir?', o: ["Tener un socio mexicano.", "Pagar impuestos en su país de origen.", "Llevar a cabo actos de comercio en territorio nacional.", "Hablar español."], a: 2, explanation: 'Para que la ley mercantil mexicana les aplique, deben realizar su actividad comercial dentro de México.' },
+                { q: '¿Cuál es la norma jurídica principal que rige el Derecho Mercantil en México?', o: ["La Constitución", "El Código Civil", "La Ley del ISR", "El Código de Comercio"], a: 3, explanation: 'El Código de Comercio es la ley federal que regula los actos de comercio y a los comerciantes de forma principal.' },
+                { q: 'El derecho del comerciante a poder fijar precios y condiciones de su negocio se refiere a:', o: ["La libre competencia", "El derecho a la clientela", "El derecho a ejercer el comercio", "La propiedad industrial"], a: 1, explanation: 'El derecho a la clientela implica que un comerciante puede atraer y conservar a sus clientes mediante sus propias estrategias, incluyendo precios.' },
+                { q: 'El derecho a participar en el mercado sin monopolios o competencia desleal es:', o: ["Derecho a la clientela", "Libre competencia", "Derecho de asociación", "Libertad de expresión"], a: 1, explanation: 'Este principio, protegido por la Constitución, asegura que todos los comerciantes puedan competir en igualdad de condiciones.' },
+                { q: 'El comerciante puede establecer libremente su ámbito de negociación de acuerdo a su:', o: ["Derecho a la propiedad", "Derecho a la nacionalidad", "Derecho a ejercer el comercio", "Derecho a la información"], a: 2, explanation: 'Este es un derecho fundamental que le permite decidir qué, cómo y dónde comerciar, siempre dentro de la legalidad.' },
+                { q: 'Es una obligación del comerciante conservar su correspondencia y contabilidad durante un plazo de al menos:', o: ["1 año", "5 años", "10 años", "20 años"], a: 2, explanation: 'El Código de Comercio establece un plazo mínimo de 10 años para conservar los registros contables y correspondencia importante.' },
+                { q: '¿Cuáles son los tres libros contables primordiales que debe mantener un comerciante?', o: ["Libro de quejas, de sugerencias y de inventarios.", "Libro de diario, de mayor y de actas/socios.", "Libro de ventas, de compras y de gastos.", "Libro de asistencia, de nómina y de producción."], a: 1, explanation: 'El libro diario registra operaciones día a día, el mayor las concentra por cuenta, y el de actas (para sociedades) registra las decisiones importantes.' },
+                { q: 'La principal ventaja de un comerciante persona moral es que:', o: ["No paga impuestos.", "Puede tener socios ilimitados.", "Responde a sus obligaciones independientemente del patrimonio de los socios.", "Sus directores no tienen responsabilidad."], a: 2, explanation: 'Se crea una separación entre el patrimonio de la empresa y el de sus dueños. Las deudas de la empresa se pagan con los bienes de la empresa, no con los personales de los socios.' },
+                { q: 'Según el Código de Comercio, son considerados actos de comercio las actividades de:', o: ["Agricultura para consumo propio.", "Profesiones liberales (abogados, médicos).", "Actividades turísticas, de construcción y de seguros.", "Donaciones y actividades de beneficencia."], a: 2, explanation: 'El artículo 75 del Código de Comercio enlista expresamente estas actividades como actos de comercio.' },
+                { q: 'Si un comerciante compra acciones esperando que su precio suba para venderlas, lo hace por:', o: ["Ahorro", "Inversión a largo plazo", "Especulación comercial", "Gusto por el riesgo"], a: 2, explanation: 'La especulación comercial es el acto de comprar un bien no para usarlo, sino con la intención de revenderlo a un precio mayor para obtener una ganancia.' },
+                { q: 'Si un comerciante revende una mercadería en un precio 50% superior a su costo, se dice que tiene:', o: ["Buena suerte", "Visión de negocio", "Eficiencia operativa", "Ánimo de lucro"], a: 3, explanation: 'El ánimo de lucro es la intención de obtener una ganancia o utilidad a través de un acto de comercio.' },
+                { q: 'Nuestro Código de Comercio data del siglo:', o: ["XVII", "XVIII", "XIX", "XX"], a: 2, explanation: 'El Código de Comercio vigente fue promulgado en 1889, durante el Porfiriato, es decir, a finales del siglo XIX.' },
+                { q: '¿Quiénes están impedidos para ejercer el comercio?', o: ["Los extranjeros y los menores de edad.", "Los notarios, corredores públicos y quebrados no rehabilitados.", "Los médicos, arquitectos y maestros.", "Las personas que no tienen estudios universitarios."], a: 1, explanation: 'La ley prohíbe ejercer el comercio a ciertas personas por la naturaleza de su función (como los notarios, para evitar conflictos de interés) o por su situación legal (quebrados).' },
+                { q: 'Una de las obligaciones administrativas más importantes de los comerciantes es:', o: ["Vender siempre a precios bajos.", "Tener un logo atractivo.", "Obtener todas las licencias y permisos requeridos por la ley.", "Donar a la caridad anualmente."], a: 2, explanation: 'Para operar legalmente, un comerciante debe cumplir con todos los requisitos administrativos, como licencias de funcionamiento, uso de suelo, etc.' },
+                { q: 'Una de las obligaciones fiscales más importantes de los comerciantes es:', o: ["Generar empleos", "Pagar sus contribuciones (impuestos, derechos, etc.).", "Ofrecer descuentos a sus clientes.", "Tener una cuenta bancaria."], a: 1, explanation: 'Todo comerciante está obligado a contribuir al gasto público mediante el pago de impuestos como el ISR y el IVA.' },
+                { q: 'La empresa "Innovaciones Textiles, S.A. de C.V." tiene su fábrica en León, Guanajuato, México. ¿Cuál es su nombre, domicilio y nacionalidad?', o: ["Nombre: Innovaciones Textiles; Domicilio: León; Nacionalidad: Mexicana.", "Nombre: Textiles, S.A.; Domicilio: Guanajuato; Nacionalidad: Indefinida.", "Nombre: Innovaciones Textiles; Domicilio: México; Nacionalidad: Leonesa.", "Nombre: S.A. de C.V.; Domicilio: León; Nacionalidad: Textil."], a: 0, explanation: 'El nombre es la razón social, el domicilio es el lugar donde se establece y la nacionalidad se determina por las leyes bajo las cuales se constituyó (mexicanas).' },
+                { q: 'CASO 1: Laura, diseñadora, vende ocasionalmente playeras a sus amigos para recuperar el costo. ¿Es considerada "comerciante"?', o: ["Sí, porque vende un producto.", "No, porque no es su ocupación ordinaria y no parece haber ánimo de lucro sistemático.", "Sí, porque obtiene dinero a cambio.", "Solo si se anuncia en redes sociales."], a: 1, explanation: 'Al ser una actividad esporádica y sin un fin de lucro claro, no cumple con el requisito de ser su "ocupación ordinaria" para ser considerada comerciante.' },
+                { q: 'CASO 1: Laura decide abrir una tienda en línea y dedicarse de tiempo completo a vender sus playeras para obtener ganancia. ¿Ahora su actividad se considera un acto de comercio?', o: ["No, porque es una actividad artística.", "No, porque lo hace en línea.", "Sí, porque ahora lo hace con propósito de especulación comercial como su ocupación principal.", "Solo si se constituye como S.A. de C.V."], a: 2, explanation: 'Al hacerlo su ocupación principal y buscar lucro, su actividad se convierte en comercio y ella en comerciante.' },
+                { q: 'CASO 1: Como nueva comerciante, ¿cuál es una obligación fundamental que Laura debe cumplir en cuanto a sus registros?', o: ["Contratar al menos a un empleado.", "Anunciar su negocio en un periódico.", "Llevar un sistema de contabilidad y conservar sus comprobantes.", "Vender únicamente a mayores de edad."], a: 2, explanation: 'Todo comerciante, sin importar su tamaño, tiene la obligación legal de llevar una contabilidad adecuada de su negocio.' },
+                { q: 'CASO 2: Dos empresas de maquillaje acuerdan en secreto fijar el mismo precio alto. ¿Qué derecho están violando?', o: ["El derecho a la propiedad industrial.", "El derecho a la libre competencia.", "El derecho a la nacionalidad.", "El derecho a ejercer el comercio."], a: 1, explanation: 'Esta es una práctica monopólica prohibida por la ley, ya que atenta contra el principio de libre competencia en el mercado.' },
+                { q: 'CASO 2: Si "Cosméticos del Centro, S.A. de C.V." quiebra, ¿pueden embargar los bienes personales de los socios?', o: ["Sí, los socios siempre responden con todo su patrimonio.", "No, porque al ser una S.A. de C.V., la responsabilidad se limita al capital aportado.", "Solo si los socios están de acuerdo.", "Solo se puede embargar la casa del director."], a: 1, explanation: 'La principal característica de una Sociedad Anónima es la separación del patrimonio de la empresa y el de los socios, protegiendo a estos últimos.' },
+                { q: 'CASO 2: El contador de "Belleza Total" extravía los libros de contabilidad de 2020. ¿La empresa está incumpliendo una obligación mercantil?', o: ["No, porque fue un accidente.", "No, si ya pagó sus impuestos.", "Sí, está incumpliendo la obligación de conservación de la contabilidad.", "No, esa obligación es solo para personas físicas."], a: 2, explanation: 'La ley exige la conservación de la contabilidad por un plazo determinado (10 años), y su pérdida es un incumplimiento de esta obligación.' },
+                { q: 'CASO 3: La empresa española "Moda Ibérica, S.L." quiere abrir tiendas en México. ¿Qué necesita para ser comerciante en nuestro país?', o: ["Cambiar su nombre a uno en español.", "Estar legalmente constituida en España y además realizar actos de comercio en México.", "Contratar únicamente a empleados mexicanos.", "Tener su sede principal en la CDMX."], a: 1, explanation: 'Para que las leyes mercantiles mexicanas se le apliquen, una empresa extranjera debe realizar su actividad comercial dentro del territorio nacional.' },
+                { q: 'CASO 3: Un notario público quiere abrir una franquicia. ¿Puede legalmente ejercer el comercio?', o: ["Sí, porque es en su tiempo libre.", "No, porque los notarios públicos tienen prohibido por ley ejercer el comercio.", "Sí, siempre y cuando pague sus impuestos.", "Solo si la franquicia es de comida mexicana."], a: 1, explanation: 'La ley les prohíbe ser comerciantes para garantizar su imparcialidad y evitar conflictos de interés en su función de fedatarios públicos.' },
+                { q: 'CASO 3: La compra de un terreno por una constructora para edificar y vender departamentos es un:', o: ["Acto civil, porque involucra un inmueble.", "Acto de comercio, por el propósito de especulación.", "Acto administrativo.", "Acto no regulado."], a: 1, explanation: 'Aunque la compraventa de inmuebles es generalmente un acto civil, se considera acto de comercio cuando se realiza con el propósito de especulación comercial, como en este caso.' },
+                { q: 'CASO 3: Un hospital privado (S.A.) compra equipo médico para dar sus servicios. La compra se considera:', o: ["Un acto de comercio.", "Un acto sin fines de lucro.", "Un acto civil.", "Un acto de beneficencia."], a: 0, explanation: 'El Código de Comercio considera a las empresas de abastecimientos y suministros como actos de comercio. La compra de equipo para operar es parte de ello.' }
+            ]
+        }
+    };
+
+    // --- LÓGICA DE CADA EXAMEN (Función Universal) ---
+    function initializeExam(examSection) {
+        const examKey = examSection.id.replace('exam-', '');
+        examSection.innerHTML = generateExamHTML(examKey);
+       
+        const startTime = new Date();
+        let score = 0;
+        const data = examData[examKey];
+        const totalQuestions = data.totalQuestions;
+        let answeredQuestions = 0;
+        const progressBar = examSection.querySelector('.progress-bar');
+        const optionsContainers = examSection.querySelectorAll('.options');
+        const finishBtn = examSection.querySelector('.finish-btn');
+       
+        function updateProgressBar() {
+            const percentage = answeredQuestions > 0 ? (answeredQuestions / totalQuestions) * 100 : 0;
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = `${Math.round(percentage)}%`;
+        }
+        updateProgressBar();
+
+        optionsContainers.forEach(container => {
+            container.addEventListener('click', function(event) {
+                if (event.target.classList.contains('option')) {
+                    if (this.classList.contains('answered')) return;
+                    this.classList.add('answered');
+                    answeredQuestions++;
+                    this.closest('.question-card').classList.remove('unanswered-highlight');
+                    updateProgressBar();
+
+                    const selectedOption = event.target;
+                   
+                    if (data.isMultiAnswer) {
+                        if (selectedOption.getAttribute('data-validity') === 'valid') {
+                            score++;
+                        }
+                        this.querySelectorAll('.option').forEach(opt => {
+                           const validity = opt.getAttribute('data-validity');
+                           opt.classList.add(validity);
+                        });
+                    } else {
+                        const correctOption = this.querySelector('[data-correct="true"]');
+                        if (selectedOption.getAttribute('data-correct') === 'true') {
+                            selectedOption.classList.add('valid');
+                            score++;
+                        } else {
+                            selectedOption.classList.add('invalid');
+                            if(correctOption) correctOption.classList.add('valid');
+                        }
+                    }
+                }
+            });
+        });
+       
+        finishBtn.addEventListener('click', function() {
+            document.querySelectorAll('.question-card').forEach(card => card.classList.remove('unanswered-highlight'));
+            if (answeredQuestions < totalQuestions) {
+                alert('Por favor, responde todas las preguntas antes de finalizar.');
+                examSection.querySelectorAll('.options').forEach(optionsContainer => {
+                    if (!optionsContainer.classList.contains('answered')) {
+                        optionsContainer.closest('.question-card').classList.add('unanswered-highlight');
+                    }
+                });
+                return;
+            }
+
+            const loader = document.getElementById('loader');
+            loader.style.display = 'flex';
+
+            const studentName = examSection.querySelector('.nombre').value || "No especificado";
+            const studentLic = examSection.querySelector('.licenciatura').value || "No especificada";
+            const studentGroup = examSection.querySelector('.grupo').value || "No especificado";
+            const studentMateria = examSection.querySelector('.materia').value || "No especificada";
+            
+            let finalScore;
+            if (examKey === 'bioetica') {
+                const maxScoreBioetica = 50;
+                finalScore = (score / maxScoreBioetica) * 10;
+                if (finalScore > 10) finalScore = 10;
+            } else {
+                finalScore = (score / totalQuestions) * 10;
+            }
+
+            const now = new Date();
+            const timestamp = now.toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+            const endTime = new Date();
+            const timeDiff = endTime - startTime;
+            const minutes = Math.floor(timeDiff / 60000);
+            const seconds = ((timeDiff % 60000) / 1000).toFixed(0);
+            const timeTakenString = `${minutes} min, ${seconds} seg`;
+
+            const resultsCard = document.getElementById('results-card');
+            resultsCard.querySelector('#card-materia').textContent = studentMateria;
+            resultsCard.querySelector('#card-nombre').textContent = studentName;
+            resultsCard.querySelector('#card-lic').textContent = studentLic;
+            resultsCard.querySelector('#card-grupo').textContent = studentGroup;
+            resultsCard.querySelector('#card-score').textContent = `${finalScore.toFixed(1)} / 10.0`;
+            resultsCard.querySelector('#card-time').textContent = timeTakenString;
+            resultsCard.querySelector('#card-timestamp').textContent = timestamp;
+           
+            const phoneNumber = "522221158614";
+            const message = `*Resultado de Examen de ${studentMateria}*:\n\n*Nombre:* ${studentName}\n*Licenciatura:* ${studentLic}\n*Grado y Grupo:* ${studentGroup}\n\n*Calificación Obtenida:* ${finalScore.toFixed(1)} / 10.0\n*Tiempo Empleado:* ${timeTakenString}\n*Fecha y Hora:* ${timestamp}`;
+            const whatsappLink = document.getElementById('whatsapp-link');
+            whatsappLink.href = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+            setTimeout(() => {
+                html2canvas(resultsCard, { scale: 2 }).then(canvas => {
+                    document.getElementById('result-image').src = canvas.toDataURL('image/png');
+                    loader.style.display = 'none';
+                    document.getElementById('results-modal').style.display = "flex";
+                });
+            }, 500);
+
+            this.style.display = 'none';
+        });
+    }
+
+    // --- GENERACIÓN DINÁMICA DE PLANTILLAS DE EXAMEN ---
+    function generateExamHTML(examKey) {
+        const data = examData[examKey];
+        if (!data) return '<div>Error: Examen no encontrado.</div>';
+       
+        let caseStudyHTML = '';
+        if (data.caseStudies) {
+            for (const key in data.caseStudies) {
+                caseStudyHTML += `<div class="case-study">${data.caseStudies[key]}</div>`;
+            }
+        }
+
+        let baseHTML = `
+            <div class="main-container">
+                <div class="header"><h1>${data.title}</h1></div>
+                <div class="student-info">
+                    <input type="text" class="nombre" placeholder="Nombre Completo">
+                    <input type="text" class="licenciatura" placeholder="Licenciatura">
+                    <input type="text" class="grupo" placeholder="Grado y Grupo">
+                    <input type="text" class="materia" value="${data.title.replace('Examen Parcial de ','')}" readonly>
+                </div>
+                ${caseStudyHTML}
+                <div class="progress-container"><div class="progress-bar"></div></div>
+                <div class="exam-container">
+                    {{QUESTIONS}}
+                </div>
+                <button class="finish-btn">Finalizar y Ver Calificación</button>
+            </div>`;
+       
+        let questionsHTML = '';
+        data.questions.forEach((item, index) => {
+            let optionsHTML = '';
+            if (data.isMultiAnswer) {
+                item.o.forEach((opt, optIndex) => {
+                    optionsHTML += `<div class="option" data-validity="${item.v[optIndex] ? 'valid' : 'invalid'}">${String.fromCharCode(65 + optIndex)}) ${opt}</div>`;
+                });
+            } else {
+                 item.o.forEach((opt, optIndex) => {
+                    optionsHTML += `<div class="option" ${optIndex === item.a ? 'data-correct="true"' : ''}>${String.fromCharCode(65 + optIndex)}) ${opt}</div>`;
+                });
+            }
+            questionsHTML += `
+                <div class="question-card">
+                    <div class="question-header">Pregunta ${index + 1}</div>
+                    <p class="question-text">${item.q}</p>
+                    <div class="options">${optionsHTML}</div>
+                </div>`;
+        });
+
+        return baseHTML.replace('{{QUESTIONS}}', questionsHTML);
+    }
+
+    const resultsModal = document.getElementById('results-modal');
+    resultsModal.querySelector('.close-btn').onclick = () => { resultsModal.style.display = "none"; };
+    window.addEventListener('click', (event) => { if (event.target == resultsModal) resultsModal.style.display = "none"; });
+    
+    // --- LÓGICA DEL ÁREA DEL MAESTRO ---
+    const teacherBtn = document.getElementById('teacher-area-btn');
+    const teacherLoginModal = document.getElementById('teacher-login-modal');
+    const teacherModal = document.getElementById('teacher-modal');
+    const teacherPasswordInput = document.getElementById('teacher-password-input');
+    const teacherPasswordSubmit = document.getElementById('teacher-password-submit');
+    const teacherPasswordError = document.getElementById('teacher-password-error');
+
+    teacherBtn.addEventListener('click', () => {
+        teacherPasswordInput.value = '';
+        teacherPasswordError.style.display = 'none';
+        teacherLoginModal.style.display = 'flex';
+        teacherPasswordInput.focus();
+    });
+
+    teacherLoginModal.querySelector('.close-btn').onclick = () => { teacherLoginModal.style.display = 'none'; };
+    teacherModal.querySelector('.close-btn').onclick = () => { teacherModal.style.display = 'none'; };
+
+    teacherPasswordSubmit.addEventListener('click', () => {
+        if (teacherPasswordInput.value === '666777') {
+            teacherLoginModal.style.display = 'none';
+            populateTeacherModal();
+            teacherModal.style.display = 'flex';
+        } else {
+            teacherPasswordError.style.display = 'block';
+            teacherPasswordInput.value = '';
+        }
+    });
+    teacherPasswordInput.addEventListener('keyup', (event) => { if (event.key === 'Enter') teacherPasswordSubmit.click(); });
+    window.addEventListener('click', (event) => { 
+        if (event.target === teacherLoginModal) teacherLoginModal.style.display = 'none'; 
+        if (event.target === teacherModal) teacherModal.style.display = 'none';
+    });
+
+    function generateExamIcon(index) {
+        const colors = ['#0d47a1', '#880e4f', '#1976d2', '#6a0b3c', '#2e7d32', '#c62828', '#004d40'];
+        const color = colors[index % colors.length];
+        return `<svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 19.5C4 18.837 4.26339 18.2011 4.73223 17.7322C5.20107 17.2634 5.83696 17 6.5 17H20" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6.5 2H20V22H6.5C5.83696 22 5.20107 21.7366 4.73223 21.2678C4.26339 20.7989 4 20.163 4 19.5V8.5C4 7.83696 4.26339 7.20107 4.73223 6.73223C5.20107 6.26339 5.83696 6 6.5 6H20" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+    }
+
+    function populateTeacherModal() {
+        const teacherContainer = document.getElementById('teacher-answers-container');
+        teacherContainer.innerHTML = ''; 
+        let examIndex = 0;
+        for (const examKey in examData) {
+            const data = examData[examKey];
+            const block = document.createElement('div');
+            block.className = 'exam-answer-block';
+
+            let answersHTML = '<ol>';
+            let currentCase = null;
+
+            data.questions.forEach((q) => {
+                if (q.q.startsWith('CASO')) {
+                    const caseTitle = q.q.substring(0, q.q.indexOf(':'));
+                    if (currentCase !== caseTitle) {
+                        currentCase = caseTitle;
+                        answersHTML += `<p class="case-header">${caseTitle}</p>`;
+                    }
+                }
+
+                let correctAnswerText = '';
+                if (data.isMultiAnswer) {
+                    const correctOptions = q.o.filter((opt, i) => q.v[i] === true); 
+                    correctAnswerText = correctOptions.map(opt => `&bull; ${opt}`).join('<br>');
+                } else {
+                    correctAnswerText = q.o[q.a];
+                }
+                answersHTML += `<li><b>${q.q}</b><br><span class="correct-answer">${correctAnswerText}</span></li>`;
+            });
+            answersHTML += '</ol>';
+            answersHTML += `<button class="download-btn" data-exam-key="${examKey}">Descargar Respuestas</button>`;
+
+            block.innerHTML = `
+                <div class="exam-answer-header" data-target="${examKey}-content">
+                    ${generateExamIcon(examIndex)}
+                    <span>${data.title}</span>
+                </div>
+                <div id="${examKey}-content" class="exam-answer-content">
+                    ${answersHTML}
+                </div>
+            `;
+            teacherContainer.appendChild(block);
+            examIndex++;
+        }
+
+        document.querySelectorAll('.exam-answer-header').forEach(header => {
+            header.addEventListener('click', () => {
+                const content = document.getElementById(header.dataset.target);
+                if (content.style.display === 'block') {
+                    content.style.display = 'none';
+                } else {
+                    content.style.display = 'block';
+                }
+            });
+        });
+
+        document.querySelectorAll('.download-btn').forEach(button => {
+            button.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const key = e.target.dataset.examKey;
+                generateAndDownloadExamFile(key);
+            });
+        });
+    }
+
+    function generateAndDownloadExamFile(examKey) {
+        const data = examData[examKey];
+        if (!data) return;
+
+        let fileContent = `${data.title.toUpperCase()}\n`;
+        fileContent += "========================================\n\n";
+
+        data.questions.forEach((q, index) => {
+            fileContent += `PREGUNTA ${index + 1}: ${q.q}\n\n`;
+            q.o.forEach((opt, optIndex) => {
+                fileContent += `${String.fromCharCode(65 + optIndex)}) ${opt}\n`;
+            });
+            fileContent += "\n";
+
+            if(data.isMultiAnswer) {
+                const incorrectOptionIndex = q.v.findIndex(val => val === false);
+                fileContent += `RESPUESTA INCORRECTA: ${String.fromCharCode(65 + incorrectOptionIndex)}) ${q.o[incorrectOptionIndex]}\n`;
+                fileContent += `EXPLICACIÓN: ${q.explanation}\n`;
+            } else {
+                fileContent += `RESPUESTA CORRECTA: ${String.fromCharCode(65 + q.a)}) ${q.o[q.a]}\n`;
+                fileContent += `EXPLICACIÓN: ${q.explanation}\n`;
+            }
+            fileContent += "----------------------------------------\n\n";
+        });
+
+        const blob = new Blob([fileContent], { type: 'text/plain;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `Respuestas - ${data.title}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script></body></html>
+
+
+
